@@ -155,19 +155,6 @@ Uygulamayı başlat:
 python app.py
 ```
 
----
-
-## 🌐 Hugging Face Spaces Deploy
-
-Repo, ChromaDB veritabanını (~530 MB) **Git LFS** ile saklar.
-
-- `chroma_db/`, runtime kodu (`app/`, `app.py`), `requirements.txt`, `README.md` zorunlu
-- `.env` push **edilmez** — anahtarlar `Settings → Variables and secrets` üzerinden eklenir:
-  - `GOOGLE_API_KEY`
-  - `JINA_API_KEY`
-
----
-
 ## ⚠️ Yasal Uyarı
 
 Bu asistan yalnızca **bilgilendirme amaçlıdır**. Yanıtlar resmî KT belgelerine dayanır, ancak güncel olmayabilir veya eksik bilgi içerebilir. **Her tıbbi karar öncesinde mutlaka doktorunuza veya eczacınıza danışın.** Uygulama bir teşhis aracı değildir.
