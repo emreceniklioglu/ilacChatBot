@@ -8,59 +8,127 @@ app_file: app.py
 pinned: false
 ---
 
-# Huggingface Space : [emrecn/ilacChatBot](https://huggingface.co/spaces/emrecn/ilacChatBot)
+# 💊 İlaç KT Chatbot
 
-<img width="2390" height="434" alt="mermaid-diagram" src="https://github.com/user-attachments/assets/1ba2f96c-0bfc-4d5d-80f2-c06752615501" />
+Türkiye'de satılan ilaçların resmî **Kullanma Talimatı** (KT) belgelerine dayanarak Türkçe soru-cevap yapan, retrieval-augmented bir sohbet asistanı. Yalnızca dahili PDF kaynaklarını kullanır; bağlamda olmayan bilgi için "Bilmiyorum" der, tıbbi tahmin yürütmez.
 
+🔗 **Canlı Demo:** [huggingface.co/spaces/emrecn/ilacChatBot](https://huggingface.co/spaces/emrecn/ilacChatBot)
 
-# ilacChatBot
+---
 
-Turkce ilac kullanma talimatlarindan bilgi alan, PDF tabanli bir RAG sohbet uygulamasidir.
-Uygulama, prospektusleri okuyup vektor veritabanina kaydeder; kullanici sorularini bu bilgi tabanina gore yanitlar.
+## ✨ Özellikler
 
-## ÖNEMLİ !! Doküman olarak kullandığım pdflerin ait olduğu ilaçların adları drug_list.text belgesinin içerisinde yazmaktadır. Model sadece bu ilaçlarla ilgili cevap verebilir.
+### 🔎 Retrieval ve Yanıt
+- **2.202 ilaç** Türkiye'de satılan TABLET ilaçların KT belgeleriyle indekslenmiş
+- **Bölüm-duyarlı chunking**: 5 standart KT bölümü (ne için kullanılır, dikkat edilmesi gerekenler, nasıl kullanılır, yan etkiler, saklama)
+- **Jina Embeddings v3** + **ChromaDB** vektör arama (top-20 aday)
+- **Cross-encoder reranking** (Jina Reranker v2 multilingual): top-20 → top-5
+- **Gemini Flash** ile düşük gecikmeli yanıt üretimi
+- Sıkı bağlam kuralı: bağlamda olmayan iddialar için "Bilmiyorum"
+- Düşük güven eşiği (rerank skoru < 0.2) → otomatik "Bilmiyorum"
 
-## Özellikler
+### 💬 Çoklu-Tur Sohbet
+- **Akıllı sorgu yeniden yazma** (query rewriting): "yan etkileri ne?" gibi takip soruları önceki ilaca otomatik bağlanır
+- **Karşılaştırma soruları**: "X ile Y arasındaki fark nedir?" hem ikisini korur
+- **Konu değişimi**: yeni ilaç adı tespit edildiğinde geçmiş otomatik atlanır
+- **Türkçe karakter-duyarsız** normalize: `selincro` ↔ `SELİNCRO`, `parol` ↔ `PAROL`
 
-- PDF kullanma talimatlarindan otomatik veri cekme
-- Regex tabanli metin temizleme ve bolum ayirma
-- ChromaDB ile vektor arama
-- Google Gemini ile yanit olusturma
-- Jina Embeddings ile semantik temsil
-- Gradio tabanli web arayuzu
-- Hafizasiz, tek soruluk RAG akisi
+### 🎯 Metadata Filtering
+- Sorguda ilaç adı tespit edilirse retrieval o ilacın chunk'larına filtrelenir → daha hızlı ve daha alakalı sonuçlar
+- Çok-tokenli ilaç adları (örn. `abizol 10 mg`) tam eşleşmeyle önceliklendirilir
 
-## Kullanılan Teknolojiler
+### 🛡️ Güven ve Güvenlik
+- Her yanıta otomatik **doktor / eczacı uyarısı** eklenir
+- Kota / rate-limit hatalarında kullanıcı dostu mesaj
+- Hayalet ilaç (yanlış / eksik isim) durumunda spekülasyon yapmaz
+- Bağlamda olmayan kullanım soruları için "Bilmiyorum" fail-safe
 
-- Python
-- LangChain
-- ChromaDB
-- Gradio
-- Google Gemini API
-- Jina Embeddings
-- PyPDF
-- Hugging Face Spaces
+### 📚 Kaynak Gösterimi (Citation)
+- Her yanıtın altında kullanılan KT bölümleri ve ilaç adları listelenir
+- Birden fazla ilaçtan chunk gelirse uyarı log'lanır
 
-## Proje Yapisi
+### 🖥️ Kullanıcı Arayüzü
+- Gradio sohbet arayüzü, varsayılan **dark tema**
+- **İşlenen ilaçlar listesi**: aranabilir accordion, Türkçe-duyarsız substring filtre
+- Toplam işlenen ilaç sayısı dinamik gösterilir
+- Çok-turlu sohbet desteği
+
+### 📊 Gözlemlenebilirlik
+- **JSONL sorgu logları** (`logs/queries.jsonl`): ham sorgu, yeniden yazılmış sorgu, tespit edilen ilaç, retrieval skorları, latency breakdown (rewrite / retrieval / rerank / llm), flag'ler
+- **Detaylı retrieval logu**: aday chunk'lar (rerank öncesi), seçilen chunk'lar (rerank sonrası) tam metadata ile
+
+---
+
+## 🧱 Teknolojiler
+
+| Katman | Bileşen |
+|---|---|
+| Embedding | Jina Embeddings v3 |
+| Vector Store | ChromaDB (persistent) |
+| Reranker | Jina Reranker v2 (multilingual) |
+| LLM | Google Gemini (`gemini-flash-latest`, temperature=0) |
+| Orchestration | LangChain |
+| UI | Gradio 5.x |
+| PDF | pypdf |
+| Deployment | Hugging Face Spaces (Git LFS) |
+
+---
+
+## 🔄 Akış
+
+```
+Kullanıcı sorusu + sohbet geçmişi
+        │
+        ▼
+┌──────────────────────────┐
+│  Query Rewrite           │  ← geçmiş yoksa atlanır
+└──────────────────────────┘
+        │
+        ▼
+┌──────────────────────────┐
+│  Drug ID Detection       │  ← Türkçe-normalize, çok-token eşleşme
+└──────────────────────────┘
+        │
+        ▼
+┌──────────────────────────┐
+│  ChromaDB Similarity     │  ← top-20, drug_id metadata filtresi
+│  Search                  │
+└──────────────────────────┘
+        │
+        ▼
+┌──────────────────────────┐
+│  Jina Reranker v2        │  ← top-5; skor < 0.2 → "Bilmiyorum"
+└──────────────────────────┘
+        │
+        ▼
+┌──────────────────────────┐
+│  Gemini Flash Yanıt      │  ← KT bağlamı + geçmiş ile sıkı prompt
+└──────────────────────────┘
+        │
+        ▼
+Cevap + Kaynaklar + Doktor uyarısı
+```
+
+---
+
+## 📁 Proje Yapısı
 
 ```text
 .
-├── app.py
+├── app.py                  # Gradio launcher
 ├── app/
-│   ├── __init__.py
-│   ├── ingest.py
-│   ├── retrieval.py
-│   └── ui.py
-├── chroma_db/
-├── pdfs/
+│   ├── ui.py               # Sohbet arayüzü + işlenen ilaç listesi
+│   ├── retrieval.py        # Query rewrite, retrieval, rerank, answer
+│   ├── ingest.py           # PDF parse + chunk + embed → ChromaDB
+│   └── logger.py           # Yapılandırılmış (JSONL + text) log
+├── chroma_db/              # Persisted vector store (Git LFS)
 ├── requirements.txt
-├── manifest.json
-└── drugs_list.txt
+└── README.md
 ```
 
-## Yerel Kurulum
+---
 
-1. Sanal ortam olusturun ve bagimliliklari yukleyin.
+## 🚀 Yerel Kurulum
 
 ```bash
 python -m venv venv
@@ -68,34 +136,38 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-2. Koku dizinde `.env` dosyasi olusturun ve API anahtarlarini ekleyin.
+`.env` dosyası oluştur ve API anahtarlarını ekle:
 
 ```ini
 GOOGLE_API_KEY=your_gemini_key
 JINA_API_KEY=your_jina_key
 ```
 
-3. PDF dosyalarinizi `pdfs/` klasorune koyun ve vektor veritabanini olusturun.
+PDF'leri indekse al (yalnızca ilk kurulumda veya yeni PDF eklendiğinde):
 
 ```bash
-python -m app.ingest --pdf-dir ./pdfs --mode full
+python -m app.ingest --pdf-dir ./allpdfs --mode full
 ```
 
-4. Uygulamayi calistirin.
+Uygulamayı başlat:
 
 ```bash
 python app.py
 ```
 
+---
 
-## Geliştirilecek Özellikler
+## 🌐 Hugging Face Spaces Deploy
 
-- Daha iyi bolum tespiti ve chunk kalitesi
-- Benzer ilaclar icin akilli eslestirme ve yeniden sorgulama
-- Kaynak gosterimini daha okunabilir hale getirme
-- Soru-cevap gecmisini opsiyonel hale getirme
-- PDF disinda ilac kutu bilgileri ve prospektus metadata destegi
-- Kullanici arayuzu icin daha gelismis filtreleme ve sonuc ozetleri
-- Toplu PDF yukleme ve otomatik yeniden indeksleme
-- Hata izleme ve log kaydi iyilestirmeleri
+Repo, ChromaDB veritabanını (~530 MB) **Git LFS** ile saklar.
 
+- `chroma_db/`, runtime kodu (`app/`, `app.py`), `requirements.txt`, `README.md` zorunlu
+- `.env` push **edilmez** — anahtarlar `Settings → Variables and secrets` üzerinden eklenir:
+  - `GOOGLE_API_KEY`
+  - `JINA_API_KEY`
+
+---
+
+## ⚠️ Yasal Uyarı
+
+Bu asistan yalnızca **bilgilendirme amaçlıdır**. Yanıtlar resmî KT belgelerine dayanır, ancak güncel olmayabilir veya eksik bilgi içerebilir. **Her tıbbi karar öncesinde mutlaka doktorunuza veya eczacınıza danışın.** Uygulama bir teşhis aracı değildir.

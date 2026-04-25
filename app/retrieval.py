@@ -325,7 +325,11 @@ def format_sources(docs: list) -> str:
         if key in seen:
             continue
         seen.add(key)
-        lines.append(f"- {section} — {drug}")
+        # Bölüm adı "2. Kullanmadan önce..." gibi sayıyla başlarsa Markdown bunu
+        # bullet içinde nested ordered list olarak yorumlayıp ●'yu ayrı satıra
+        # itiyor; noktayı escape ederek liste içeriği olarak kalmasını sağla.
+        section_md = re.sub(r"^(\d+)\.", r"\1\\.", section)
+        lines.append(f"- {section_md} — {drug}")
     return "\n".join(lines)
 
 
