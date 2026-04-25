@@ -1,0 +1,20 @@
+venv/
+.env
+__pycache__/
+tests/
+pdfs/
+logs/
+output.txt
+allpdfs/
+cleanpdfs/
+test_chunk_output.txt
+resp_samples.html
+resp_sample.html
+
+# dev/inceleme dosyaları HF deploy'a girmesin (main branch'ta tutuluyor)
+test_*.py
+check_patterns.py
+download_tablet_kt.py
+ilac_chatbot_colab.ipynb
+drugs_list.txt
+manifest.json
