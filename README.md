@@ -29,9 +29,8 @@ Türkiye'de satılan ilaçların resmî **Kullanma Talimatı** (KT) belgelerine 
 
 ### 💬 Çoklu-Tur Sohbet
 - **Akıllı sorgu yeniden yazma** (query rewriting): "yan etkileri ne?" gibi takip soruları önceki ilaca otomatik bağlanır
-- **Karşılaştırma soruları**: "X ile Y arasındaki fark nedir?" hem ikisini korur
 - **Konu değişimi**: yeni ilaç adı tespit edildiğinde geçmiş otomatik atlanır
-- **Türkçe karakter-duyarsız** normalize: `selincro` ↔ `SELİNCRO`, `parol` ↔ `PAROL`
+- **Türkçe karakter-duyarsız** normalize: `diclomec` ↔ `DİCLOMEC`, `parol` ↔ `PAROL`
 
 ### 🎯 Metadata Filtering
 - Sorguda ilaç adı tespit edilirse retrieval o ilacın chunk'larına filtrelenir → daha hızlı ve daha alakalı sonuçlar
@@ -129,6 +128,14 @@ Cevap + Kaynaklar + Doktor uyarısı
 ---
 
 ## 🚀 Yerel Kurulum
+
+> **Not:** `chroma_db` Git LFS ile saklanır. Klonlamadan önce `git-lfs` kurulu olmalıdır.
+
+```bash
+git lfs install  # bir kez kurulur
+git clone https://github.com/emreceniklioglu/ilacChatBot.git
+cd ilacChatBot
+```
 
 ```bash
 python -m venv venv
